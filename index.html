@@ -200,8 +200,7 @@ setInterval(function(){var el=document.getElementById('mpdiag');if(!el)return;va
 window.__mpDiag=function(){return clis.map(function(c,i){return BROKERS[i][0]+' '+(c.connected?'OK':'no')})};
 var lobby=null;setTimeout(start,0);
 window.addEventListener('pagehide',function(){for(var k in rooms)try{pub(NS+(k||'lobby'),{id:ME,n:++seq,bye:1})}catch(e){}});
-window.claude=window.claude||{};
-window.claude.use=function(k){if(k!=='room')return Promise.resolve(null);return start().then(function(ok){if(!ok)return null;if(!lobby){var L=mkRoom('');lobby=Object.assign({},L.api,{join:function(n){n=String(n).toLowerCase().replace(/[^a-z0-9_.-]/g,'').slice(0,48);if(rooms[n])return Promise.resolve(rooms[n].api);return Promise.resolve(mkRoom(n).api)}});}return lobby})};
+window.__sbbRoomUse=function(){return start().then(function(ok){if(!ok)return null;if(!lobby){var L=mkRoom('');lobby=Object.assign({},L.api,{join:function(n){n=String(n).toLowerCase().replace(/[^a-z0-9_.-]/g,'').slice(0,48);if(rooms[n])return Promise.resolve(rooms[n].api);return Promise.resolve(mkRoom(n).api)}});}return lobby})};
 })();
 </script>
 <script>var _a, _b, _c, _d, _e, _f, _g, _h;
@@ -3650,7 +3649,7 @@ if (window.CanvasRenderingContext2D && !CanvasRenderingContext2D.prototype.round
     }
     if (v == "mpjoin") return `<h2>\xA1Rival encontrado!</h2><p>Entrando a la partida\u2026</p><button class="mb back" data-a="mp:cancel">Cancelar</button>`;
     if (v == "mpfr") return `<h2>Amigos</h2>${msg}<p>Tu c\xF3digo: <b style="font-size:26px;letter-spacing:3px;color:var(--gold)">${MYC}</b></p><p>P\xE1sale tu c\xF3digo a tus amigos para que te agreguen.</p>${st}<div id="mpinv"></div><div class="frw"><div class="frp"><h3>Agregar amigo</h3><input id="mpcode" maxlength="6" placeholder="C\xF3digo de amigo" autocomplete="off" style="font-size:24px;width:100%;box-sizing:border-box;text-transform:uppercase;padding:12px;border-radius:8px;border:0"><button class="mb go" data-a="mp:add" style="width:100%;margin-top:8px">Agregar</button></div><div class="frp"><h3>Mis amigos (${FR.length})</h3><div id="mpfl"></div></div></div><button class="mb back" data-a="mp">Volver</button>`;
-    return `<h2>Multijugador</h2>${msg}${st}<div id="mpinv"></div><button class="mb go" data-a="mp:find">Buscar partida</button><button class="mb" data-a="mp:fr">Amigos</button><button class="mb" data-a="mp:rank">\u{1F3C6} Ranking</button><button class="mb back" data-a="mp:exit">Salir</button><p style="font-size:12px;opacity:.6">versi\xF3n 7</p><p id="mpdiag" style="font-size:13px;opacity:.75"></p>`;
+    return `<h2>Multijugador</h2>${msg}${st}<div id="mpinv"></div><button class="mb go" data-a="mp:find">Buscar partida</button><button class="mb" data-a="mp:fr">Amigos</button><button class="mb" data-a="mp:rank">\u{1F3C6} Ranking</button><button class="mb back" data-a="mp:exit">Salir</button><p style="font-size:12px;opacity:.6">versi\xF3n 8</p><p id="mpdiag" style="font-size:13px;opacity:.75"></p>`;
   }, mpRef2 = function() {
     sbRef2();
     const O = mpOthers2(), tn = Date.now();
@@ -4400,9 +4399,16 @@ if (window.CanvasRenderingContext2D && !CanvasRenderingContext2D.prototype.round
     mpRef2();
     let r = null;
     try {
-      r = window.claude && window.claude.use ? await window.claude.use("room") : null;
+      r = window.__sbbRoomUse ? await window.__sbbRoomUse() : null;
     } catch (e) {
       r = null;
+    }
+    if (!r) {
+      try {
+        r = window.claude && window.claude.use ? await Promise.race([window.claude.use("room"), new Promise((z) => setTimeout(() => z(null), 8e3))]) : null;
+      } catch (e) {
+        r = null;
+      }
     }
     if (!r) {
       RMst = "fail";
