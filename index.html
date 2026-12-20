@@ -3842,10 +3842,7 @@ if (window.CanvasRenderingContext2D && !CanvasRenderingContext2D.prototype.round
       return showMenu2("main");
     }
     if (a == "mp:find") {
-      if (RMst != "ok") {
-        mpConn();
-        return showMenu2("mp");
-      }
+      if (RMst != "ok") mpConn();
       MPS = { q: 1, want: null, inv: null, acc: null, busy: 0 };
       mpT0 = performance.now();
       mpPres2();
