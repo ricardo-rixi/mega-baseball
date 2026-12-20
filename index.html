@@ -149,7 +149,7 @@ safe-buffer/index.js:
 */
 </script>
 <script>(function(){
-var BROKERS=['wss://broker.hivemq.com:8884/mqtt','wss://broker.emqx.io:8084/mqtt'];
+var BROKERS=[['wss://broker.emqx.io:8084/mqtt',{}],['wss://public.cloud.shiftr.io',{username:'public',password:'public'}],['wss://broker.hivemq.com:8884/mqtt',{}]];
 var NS='rixi-superbaseball/v1/';
 var ME=Math.random().toString(36).slice(2,10)+Math.random().toString(36).slice(2,6);
 var clis=[],rooms={},seq=0,ready=null;
@@ -177,10 +177,11 @@ function mkRoom(name){var topic=NS+(name||'lobby');var R={name:name,my:{},peers:
   leave:function(){clearInterval(R.hb);pub(topic,{id:ME,n:++seq,bye:1});clis.forEach(function(c){try{c.unsubscribe(topic)}catch(e){}});delete rooms[name];R.subs=[];return Promise.resolve()}};
  R.api=api;rooms[name]=R;return R}
 function start(){if(ready)return ready;ready=new Promise(function(res){if(!window.mqtt){return res(null)}var done=false;
- BROKERS.forEach(function(u){var c;try{c=mqtt.connect(u,{clientId:'sbb_'+ME+'_'+Math.random().toString(36).slice(2,6),keepalive:30,reconnectPeriod:3000,connectTimeout:8000,clean:true})}catch(e){return}clis.push(c);
+ BROKERS.forEach(function(b){var c;try{c=mqtt.connect(b[0],Object.assign({clientId:'sbb_'+ME+'_'+Math.random().toString(36).slice(2,6),keepalive:30,reconnectPeriod:3000,connectTimeout:8000,clean:true},b[1]))}catch(e){return}clis.push(c);
   c.on('connect',function(){for(var k in rooms){(function(k){try{c.subscribe(NS+(k||'lobby'),{qos:0},function(){rooms[k]&&rooms[k].send(true)})}catch(e){}})(k)}if(!done){done=true;res(true)}});
   c.on('message',onMsg);c.on('error',function(){})});
- setTimeout(function(){if(!done){done=true;res(anyConn()||null)}},9000)});return ready}
+ setTimeout(function(){if(!done){done=true;var ok=anyConn();if(!ok){ready=null;clis.forEach(function(c){try{c.end(true)}catch(e){}});clis=[]}res(ok||null)}},10000)});return ready}
+window.__mpDiag=function(){return clis.map(function(c,i){return BROKERS[i][0]+' '+(c.connected?'OK':'no')})};
 var lobby=null;setTimeout(start,0);
 window.addEventListener('pagehide',function(){for(var k in rooms)try{pub(NS+(k||'lobby'),{id:ME,n:++seq,bye:1})}catch(e){}});
 window.claude=window.claude||{};
@@ -3613,7 +3614,7 @@ if (window.CanvasRenderingContext2D && !CanvasRenderingContext2D.prototype.round
     else mpRef2();
   }, mpView2 = function(v) {
     $("menu").dataset.v = v;
-    const st = RMst == "ok" ? "" : RMst == "fail" ? '<p style="color:#ff8a7a">No se pudo conectar al modo en l\xEDnea. Revisa tu internet y vuelve a entrar a Multijugador.</p>' : "<p>Conectando\u2026</p>";
+    const st = RMst == "ok" ? "" : RMst == "fail" ? '<p style="color:#ff8a7a">No se pudo conectar al modo en l\xEDnea. Revisa tu internet y dale Reintentar.</p><button class="mb go" data-a="mp:retry">Reintentar</button>' : "<p>Conectando\u2026</p>";
     const msg = MPmsg ? `<p style="color:var(--gold)">${mpEsc(MPmsg)}</p>` : "";
     MPmsg = "";
     if (v == "mpfind") return `<div id="sbl" class="sbl"></div><div class="sbm"><h2>Buscando partida\u2026</h2><p>Elige a un jugador de la lista de arriba a la izquierda,<br>o espera a que alguien te elija</p><p style="font-size:30px;margin:0" id="mpT">${mpFmt(MPW)}</p>${st}<button class="mb back" data-a="mp:cancel">Cancelar</button></div>`;
@@ -3633,7 +3634,7 @@ if (window.CanvasRenderingContext2D && !CanvasRenderingContext2D.prototype.round
     }
     if (v == "mpjoin") return `<h2>\xA1Rival encontrado!</h2><p>Entrando a la partida\u2026</p><button class="mb back" data-a="mp:cancel">Cancelar</button>`;
     if (v == "mpfr") return `<h2>Amigos</h2>${msg}<p>Tu c\xF3digo: <b style="font-size:26px;letter-spacing:3px;color:var(--gold)">${MYC}</b></p><p>P\xE1sale tu c\xF3digo a tus amigos para que te agreguen.</p>${st}<div id="mpinv"></div><div class="frw"><div class="frp"><h3>Agregar amigo</h3><input id="mpcode" maxlength="6" placeholder="C\xF3digo de amigo" autocomplete="off" style="font-size:24px;width:100%;box-sizing:border-box;text-transform:uppercase;padding:12px;border-radius:8px;border:0"><button class="mb go" data-a="mp:add" style="width:100%;margin-top:8px">Agregar</button></div><div class="frp"><h3>Mis amigos (${FR.length})</h3><div id="mpfl"></div></div></div><button class="mb back" data-a="mp">Volver</button>`;
-    return `<h2>Multijugador</h2>${msg}${st}<div id="mpinv"></div><button class="mb go" data-a="mp:find">Buscar partida</button><button class="mb" data-a="mp:fr">Amigos</button><button class="mb" data-a="mp:rank">\u{1F3C6} Ranking</button><button class="mb back" data-a="mp:exit">Salir</button>`;
+    return `<h2>Multijugador</h2>${msg}${st}<div id="mpinv"></div><button class="mb go" data-a="mp:find">Buscar partida</button><button class="mb" data-a="mp:fr">Amigos</button><button class="mb" data-a="mp:rank">\u{1F3C6} Ranking</button><button class="mb back" data-a="mp:exit">Salir</button><p style="font-size:12px;opacity:.6">versi\xF3n 5</p>`;
   }, mpRef2 = function() {
     sbRef2();
     const O = mpOthers2(), tn = Date.now();
@@ -3858,6 +3859,12 @@ if (window.CanvasRenderingContext2D && !CanvasRenderingContext2D.prototype.round
       MPS = { q: 0, want: null, inv: null, acc: null, busy: 0 };
       mpPres2();
       return showMenu2("mp");
+    }
+    if (a == "mp:retry") {
+      RM = null;
+      RMst = "off";
+      mpConn();
+      return showMenu2($("menu").dataset.v || "mp");
     }
     if (a == "mp:rank") {
       mpConn();
