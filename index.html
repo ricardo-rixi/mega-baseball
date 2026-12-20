@@ -156,7 +156,7 @@ var clis=[],rooms={},seq=0,ready=null;
 function now(){return Date.now()}
 function anyConn(){for(var i=0;i<clis.length;i++)if(clis[i].connected)return true;return false}
 function pub(topic,obj){var s=JSON.stringify(obj);clis.forEach(function(c){if(c.connected)try{c.publish(topic,s,{qos:0})}catch(e){}})}
-function onMsg(topic,buf){var name=topic.slice(NS.length);var R=rooms[name];if(!R)return;var m;try{m=JSON.parse(buf.toString())}catch(e){return}
+function onMsg(topic,buf){var name=topic.slice(NS.length);if(name==='lobby')name='';var R=rooms[name];if(!R)return;var m;try{m=JSON.parse(buf.toString())}catch(e){return}
  if(!m||typeof m.id!='string'||m.id===ME)return;var last=R.seqs[m.id]||0;if(typeof m.n!='number'||m.n<=last)return;R.seqs[m.id]=m.n;
  if(m.bye){if(R.peers[m.id]){delete R.peers[m.id];R.fire()}return}
  if(!m.p||typeof m.p!='object')return;var old=R.peers[m.id];R.peers[m.id]={peer:m.id,by:null,isMe:false,sameTab:false,kind:'viewer',guest:false,presence:Object.freeze(m.p),updatedAt:now(),seen:now()};
