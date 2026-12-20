@@ -3592,7 +3592,7 @@ if (window.CanvasRenderingContext2D && !CanvasRenderingContext2D.prototype.round
     cv.height = w * 0.75 * d;
     c.setTransform(w * d / 800, 0, 0, w * d / 800, 0, 0);
   }, mpPres2 = function() {
-    if (RM) RM.presence({ sb: 1, c: MYC, q: MPS.q, want: MPS.want, inv: MPS.inv, acc: MPS.acc, busy: MPS.busy, w: STW }).catch(() => {
+    if (RM) RM.presence({ sb: 1, c: MYC, q: MPS.q, want: MPS.want, inv: MPS.inv, acc: MPS.acc, busy: MPS.busy, mt: MPS.mt || null, w: STW }).catch(() => {
     });
   }, mpOthers2 = function() {
     try {
@@ -3646,6 +3646,10 @@ if (window.CanvasRenderingContext2D && !CanvasRenderingContext2D.prototype.round
   }, mpLobby2 = function() {
     if (MP) return;
     const O = mpOthers2(), me = mpMe2();
+    if (me && (MPS.q || MPS.inv || MPS.acc)) {
+      const g = O.find((p) => p.presence.mt === me);
+      if (g) return mpGo(g);
+    }
     if (MPS.q && me) {
       const C = O.filter((p) => p.presence.q === 1 && !p.presence.busy).sort((a, b) => a.peer < b.peer ? -1 : 1), m = C.find((p) => p.peer === MPS.want);
       if (m && m.presence.want === me) return mpGo(m);
@@ -4398,7 +4402,7 @@ if (window.CanvasRenderingContext2D && !CanvasRenderingContext2D.prototype.round
     const host = me < p.peer, nm = ("g-" + (host ? me : p.peer).slice(0, 22) + "-" + (host ? p.peer : me).slice(0, 22)).toLowerCase().replace(/[^a-z0-9_.-]/g, "");
     const pn = performance.now();
     MP = { role: host ? "host" : "guest", op: p.peer, st: "join", seq: 0, done: 0, inp: [], t0: pn, seen: pn, room: null };
-    MPS = { q: 0, want: null, inv: null, acc: null, busy: 1 };
+    MPS = { q: 0, want: null, inv: null, acc: null, busy: 1, mt: p.peer };
     mpPres2();
     showMenu2("mpjoin");
     const my = MP;
