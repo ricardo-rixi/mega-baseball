@@ -3546,8 +3546,8 @@ if (window.CanvasRenderingContext2D && !CanvasRenderingContext2D.prototype.round
     return L;
   }, mpMe2 = function() {
     return RM ? RM.id : null;
-  }, mpConn2 = function() {
-    if (RM || RMst == "conn") return;
+  }, mpConn2 = function(alt) {
+    if (RM || RMst == "conn" && !alt) return;
     if (!window.Peer) {
       RMst = "fail";
       return mpReshow2();
@@ -3556,7 +3556,7 @@ if (window.CanvasRenderingContext2D && !CanvasRenderingContext2D.prototype.round
     mpRef2();
     let p;
     try {
-      p = new Peer(PID(MYC), { debug: 0 });
+      p = new Peer(alt ? PID(MYC) + "-" + Math.random().toString(36).slice(2, 7) : PID(MYC), { debug: 0 });
     } catch (e) {
       RMst = "fail";
       return mpReshow2();
@@ -3573,13 +3573,13 @@ if (window.CanvasRenderingContext2D && !CanvasRenderingContext2D.prototype.round
         const m = /sbb-[a-z0-9-]+/.exec(e.message || "");
         if (m && PEND[m[0]]) PEND[m[0]]();
       } else if (t == "unavailable-id") {
-        RMst = "fail";
-        MPmsg = "Ya tienes el juego abierto en otra pesta\xF1a";
         try {
           p.destroy();
         } catch (x) {
         }
         RM = null;
+        if (!alt) return mpConn2(true);
+        RMst = "fail";
         mpReshow2();
       } else if (!RM || /network|server-error|socket|browser-incompatible|ssl/.test(t)) {
         if (!RM) {
@@ -3742,12 +3742,19 @@ if (window.CanvasRenderingContext2D && !CanvasRenderingContext2D.prototype.round
         return res(null);
       }
       PEND[id] = () => fin(null);
+      c2.on("open", () => {
+        try {
+          c2.send({ t: "go" });
+        } catch (e) {
+        }
+      });
       c2.on("data", (d) => {
-        if (d && d.t == "ok") fin(c2);
+        if (d && d.t == "start") fin(c2);
         else if (d && d.t == "busy") fin(null);
       });
+      c2.on("close", () => fin(null));
       c2.on("error", () => fin(null));
-      setTimeout(() => fin(null), 5e3);
+      setTimeout(() => fin(null), 12e3);
     });
   }, mpClaim2 = function(k) {
     return new Promise((res) => {
@@ -3773,7 +3780,8 @@ if (window.CanvasRenderingContext2D && !CanvasRenderingContext2D.prototype.round
       });
       setTimeout(() => fin(null), 6e3);
       p.on("connection", (c2) => {
-        c2.on("open", () => {
+        c2.on("data", (d) => {
+          if (!d || d.t != "go") return;
           if (MP || !MPS.q || !MHOLD || MHOLD.p !== p) {
             try {
               c2.send({ t: "busy" });
@@ -3788,7 +3796,7 @@ if (window.CanvasRenderingContext2D && !CanvasRenderingContext2D.prototype.round
             return;
           }
           try {
-            c2.send({ t: "ok" });
+            c2.send({ t: "start" });
           } catch (e) {
           }
           const h = MHOLD;
