@@ -166,8 +166,8 @@ function mkRoom(name){var topic=NS+(name||'lobby');var R={name:name,my:{},peers:
  list:function(){var a=[{peer:ME,by:null,isMe:true,sameTab:true,kind:'viewer',guest:false,presence:R.my,updatedAt:now()}];for(var k in R.peers)a.push(R.peers[k]);return a},
  fire:function(){if(R.ft)return;R.ft=setTimeout(function(){R.ft=null;var a=R.list();R.subs.forEach(function(f){try{f({peers:a,joined:[],left:[],updated:[]})}catch(e){console.error(e)}})},0)},
  send:function(force){var t=now();if(!force&&t-R.lastSent<90){if(!R.tm)R.tm=setTimeout(function(){R.tm=null;R.send(true)},95-(t-R.lastSent));return}R.lastSent=t;pub(topic,{id:ME,n:++seq,p:R.my})}};
- R.hb=setInterval(function(){R.send(true);var t=now(),ch=false;for(var k in R.peers)if(t-R.peers[k].seen>9000){delete R.peers[k];ch=true}if(ch)R.fire()},3000);
- clis.forEach(function(c){try{c.subscribe(topic,{qos:0})}catch(e){}});
+ R.hb=setInterval(function(){R.send(true);var t=now(),ch=false;for(var k in R.peers)if(t-R.peers[k].seen>7000){delete R.peers[k];ch=true}if(ch)R.fire()},1500);
+ clis.forEach(function(c){try{c.subscribe(topic,{qos:0},function(){R.send(true);setTimeout(function(){R.send(true)},400)})}catch(e){}});
  var api={name:name,
   presence:function(patch){for(var k in patch){if(patch[k]===null)delete R.my[k];else R.my[k]=patch[k]}R.my=Object.assign({},R.my);R.send(false);R.fire();return Promise.resolve()},
   peers:function(){return R.list()},
@@ -178,10 +178,10 @@ function mkRoom(name){var topic=NS+(name||'lobby');var R={name:name,my:{},peers:
  R.api=api;rooms[name]=R;return R}
 function start(){if(ready)return ready;ready=new Promise(function(res){if(!window.mqtt){return res(null)}var done=false;
  BROKERS.forEach(function(u){var c;try{c=mqtt.connect(u,{clientId:'sbb_'+ME+'_'+Math.random().toString(36).slice(2,6),keepalive:30,reconnectPeriod:3000,connectTimeout:8000,clean:true})}catch(e){return}clis.push(c);
-  c.on('connect',function(){for(var k in rooms){try{c.subscribe(NS+(k||'lobby'),{qos:0})}catch(e){}rooms[k].send(true)}if(!done){done=true;res(true)}});
+  c.on('connect',function(){for(var k in rooms){(function(k){try{c.subscribe(NS+(k||'lobby'),{qos:0},function(){rooms[k]&&rooms[k].send(true)})}catch(e){}})(k)}if(!done){done=true;res(true)}});
   c.on('message',onMsg);c.on('error',function(){})});
  setTimeout(function(){if(!done){done=true;res(anyConn()||null)}},9000)});return ready}
-var lobby=null;
+var lobby=null;setTimeout(start,0);
 window.addEventListener('pagehide',function(){for(var k in rooms)try{pub(NS+(k||'lobby'),{id:ME,n:++seq,bye:1})}catch(e){}});
 window.claude=window.claude||{};
 window.claude.use=function(k){if(k!=='room')return Promise.resolve(null);return start().then(function(ok){if(!ok)return null;if(!lobby){var L=mkRoom('');lobby=Object.assign({},L.api,{join:function(n){n=String(n).toLowerCase().replace(/[^a-z0-9_.-]/g,'').slice(0,48);if(rooms[n])return Promise.resolve(rooms[n].api);return Promise.resolve(mkRoom(n).api)}});}return lobby})};
@@ -4442,7 +4442,7 @@ if (window.CanvasRenderingContext2D && !CanvasRenderingContext2D.prototype.round
       mpConn();
     } catch (e) {
     }
-  }, 1500);
+  }, 200);
   $("mpgb").addEventListener("click", () => {
     if (!MP) return;
     if (!S || S.over) return mpEnd2("");
